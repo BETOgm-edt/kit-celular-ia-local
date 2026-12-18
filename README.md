@@ -84,13 +84,23 @@ pública pode ser pública; a privada nunca sai da Quati). No Termux do
 Redmi, um comando baixa e instala direto, sem risco de quebrar a linha
 ao copiar:
 
+O repositório é privado, então o `curl` direto no raw do GitHub não
+funciona sem login. Baixe pelo clone/pull e instale do arquivo local:
+
 ```bash
-pkg install -y openssh curl
+pkg install -y openssh git
+cd ~
+git clone https://github.com/BETOgm-edt/kit-celular-ia-local.git
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
-curl -fsSL https://raw.githubusercontent.com/BETOgm-edt/kit-celular-ia-local/main/quati.pub -o ~/.ssh/authorized_keys
+cp ~/kit-celular-ia-local/quati.pub ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 sshd
 ```
+
+Se a pasta já existir, troque o clone por
+`cd ~/kit-celular-ia-local && git pull`. Se um dia o repositório virar
+público, o atalho é:
+`curl -fsSL https://raw.githubusercontent.com/BETOgm-edt/kit-celular-ia-local/main/quati.pub -o ~/.ssh/authorized_keys`
 
 Isso substitui o `authorized_keys` anterior. Com o Tailscale ligado no
 Redmi, a Quati entra por SSH na porta 8022 e faz o resto (clone/pull,
