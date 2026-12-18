@@ -6,10 +6,10 @@ const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT || 8787);
 const OLLAMA_URL = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
-const MODELOS = ['qwen3:1.7b'];
-const MODELO_PADRAO = 'qwen3:1.7b';
+const MODELOS = ['qwen3:0.6b', 'qwen3:1.7b'];
+const MODELO_PADRAO = 'qwen3:0.6b';
 const MAX_CORPO = 256 * 1024;
-const MAX_TOKENS = 1200;
+const MAX_TOKENS = 350;
 const TIMEOUT_MS = 10 * 60 * 1000;
 
 function lerSegredo() {
@@ -95,20 +95,34 @@ async function chamarOllama(modelo, mensagens, maxTokens) {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), TIMEOUT_MS);
   try {
-    const r = await fetch(`${OLLAMA_URL}/v1/chat/completions`, {
+    const r = await fetch(`${OLLAMA_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: modelo,
         messages: mensagens,
-        max_tokens: Math.min(Number(maxTokens) || 700, MAX_TOKENS),
+        think: false,
         stream: false,
+        keep_alive: '30m',
+        options: {
+          num_ctx: 2048,
+          num_predict: Math.min(Number(maxTokens) || 220, MAX_TOKENS),
+          num_thread: 4,
+          temperature: 0.6,
+        },
       }),
       signal: controle.signal,
     });
     const texto = await r.text();
-    let dados;
-    try { dados = JSON.parse(texto); } catch { dados = { erro_bruto: texto.slice(0, 500) }; }
+    let bruto;
+    try { bruto = JSON.parse(texto); } catch { bruto = { erro_bruto: texto.slice(0, 500) }; }
+    const dados = r.status === 200 ? {
+      id: 'chatcmpl-local',
+      object: 'chat.completion',
+      model: modelo,
+      choices: [{ index: 0, message: { role: 'assistant', content: bruto.message?.content || '' }, finish_reason: bruto.done_reason || 'stop' }],
+      usage: { prompt_tokens: bruto.prompt_eval_count || 0, completion_tokens: bruto.eval_count || 0 },
+    } : bruto;
     return { status: r.status, dados };
   } finally { clearTimeout(relogio); }
 }
@@ -184,7 +198,7 @@ const servidor = http.createServer(async (req, res) => {
     return responder(res, 404, { error: { message: 'Rota não encontrada. Use /health, /v1/models, /v1/chat/completions, /fila ou /fila/missao.' } });
   } catch (e) {
     const status = e.name === 'AbortError' ? 504 : 400;
-    return responder(res, status, { error: { message: e.name === 'AbortError' ? 'A IA local demorou demais (10 min). Tente o modelo qwen3:1.7b ou um pedido menor.' : e.message } });
+    return responder(res, status, { error: { message: e.name === 'AbortError' ? 'A IA local demorou demais (10 min). Tente o modelo qwen3:0.6b ou um pedido menor.' : e.message } });
   }
 });
 

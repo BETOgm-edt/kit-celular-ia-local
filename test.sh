@@ -10,5 +10,5 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/v1/models
 echo "3) Pergunta de verdade (pode demorar na primeira vez):"
 time curl -s http://127.0.0.1:8787/v1/chat/completions \
   -H "Authorization: Bearer $SEGREDO" -H 'Content-Type: application/json' \
-  -d '{"model":"qwen3:1.7b","messages":[{"role":"user","content":"Responda só: funcionou"}],"max_tokens":30}'
+  -d '{"model":"qwen3:0.6b","messages":[{"role":"user","content":"Responda só: funcionou"}],"max_tokens":30}'
 echo

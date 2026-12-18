@@ -11,12 +11,10 @@ echo "Instalando o que falta (só na primeira vez)..."
 command -v node >/dev/null 2>&1 || pkg install -y nodejs
 command -v cloudflared >/dev/null 2>&1 || pkg install -y cloudflared
 command -v curl >/dev/null 2>&1 || pkg install -y curl
-# QR para o sistema de foto: opcional, se falhar o texto abaixo continua valendo.
-command -v qrencode >/dev/null 2>&1 || pkg install -y qrencode || true
 
 if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   echo "Ligando o Ollama..."
-  nohup ollama serve > ollama.log 2>&1 &
+  OLLAMA_KEEP_ALIVE=30m OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_CONTEXT_LENGTH=2048 nohup ollama serve > ollama.log 2>&1 &
   echo $! > .ollama.pid
   for i in $(seq 1 30); do
     curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break
@@ -24,8 +22,8 @@ if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   done
 fi
 
-echo "Conferindo o modelo qwen3:1.7b..."
-ollama pull qwen3:1.7b
+echo "Conferindo o modelo qwen3:0.6b..."
+ollama pull qwen3:0.6b
 
 if [ ! -s .segredo.txt ]; then
   node -e "require('fs').writeFileSync('.segredo.txt', require('crypto').randomBytes(24).toString('hex'))"
@@ -71,19 +69,9 @@ else
   echo " Túnel ainda subindo: veja tunel.log em alguns segundos."
 fi
 [ -n "$IP" ] && echo " Na rede de casa (teste): http://$IP:8787/v1"
-echo " Modelo: qwen3:1.7b"
+echo " Modelo: qwen3:0.6b"
 echo " Segredo (cole no escritório como chave, nunca no chat):"
 echo "   $(cat .segredo.txt)"
 echo " Testar: ./test.sh    Parar tudo: ./stop.sh"
 echo " Deixe o celular na tomada e o Termux aberto."
 echo "============================================================"
-
-# Sistema de foto: um QR com endereço + modelo + segredo juntos.
-# Tire foto desta tela com o outro celular e abra a foto no leitor
-# "ler-foto-ia-celular.html": ele identifica cada valor e entrega
-# com botão de copiar, sem digitar nada e sem mandar segredo no chat.
-if [ -n "$URL" ] && command -v qrencode >/dev/null 2>&1; then
-  echo
-  echo " FOTO: fotografe este QR com o outro celular e abra a foto no leitor."
-  qrencode -t ANSIUTF8 "ESC3D|$URL/v1|qwen3:1.7b|$(cat .segredo.txt)"
-fi
