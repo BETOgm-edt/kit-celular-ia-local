@@ -76,3 +76,24 @@ de copiar para colar no escritório, sem digitar e sem mandar segredo no
 chat. Se o QR não aparecer (sem `qrencode`), os valores em texto continuam
 valendo como antes. Atualizar por cima da pasta antiga mantém o mesmo
 segredo (`.segredo.txt` não vai no zip).
+
+## Acesso SSH da Quati ao Termux (sem copiar chave na mão)
+
+A chave **pública** da Quati fica em `quati.pub` neste repositório (chave
+pública pode ser pública; a privada nunca sai da Quati). No Termux do
+Redmi, um comando baixa e instala direto, sem risco de quebrar a linha
+ao copiar:
+
+```bash
+pkg install -y openssh curl
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+curl -fsSL https://raw.githubusercontent.com/BETOgm-edt/kit-celular-ia-local/main/quati.pub -o ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+sshd
+```
+
+Isso substitui o `authorized_keys` anterior. Com o Tailscale ligado no
+Redmi, a Quati entra por SSH na porta 8022 e faz o resto (clone/pull,
+`./start.sh`, testes e logs) sem você digitar comando por comando.
+Para revogar o acesso: apague a linha do `~/.ssh/authorized_keys` ou
+pare o `sshd` (`pkill sshd`).
