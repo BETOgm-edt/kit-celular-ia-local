@@ -1,0 +1,4 @@
+.segredo.txt
+*.log
+*.pid
+nohup.out
